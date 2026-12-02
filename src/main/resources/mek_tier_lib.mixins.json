@@ -1,0 +1,27 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.codeonigiri.mek_tier_lib.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BaseTierMixin",
+    "FactoryTierMixin",
+    "FactoryContainerMixin",
+    "FactoryUpgradeChainMixin",
+    "ItemFactoryUpgradeMixin",
+    "MekanismRecipeTypeAccessor",
+    "MekanismRecipeCacheMixin"
+  ],
+  "client": [
+    "client.GuiFactoryScrollMixin",
+    "client.GuiMekanismScrollMixin",
+    "client.GuiFactorySlotRenderMixin",
+    "client.GuiFactoryProcessWidgetMixin",
+    "client.ContainerScreenLayoutAccessor",
+    "client.ScreenRenderableAccessor",
+    "client.SlotPositionAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

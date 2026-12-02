@@ -1,0 +1,18 @@
+{
+  "loader": "neoforge:composite",
+  "parent": "block/block",
+  "textures": {
+    "particle": "mekanism:block/factory/smelting/overclocked_test"
+  },
+  "children": {
+    "base": {
+      "parent": "mekanism:block/factory/smelting/base",
+      "textures": {
+        "front": "mekanism:block/factory/smelting/overclocked_test"
+      }
+    },
+    "front_led": {
+      "parent": "mekanism:block/factory/front_led/advanced"
+    }
+  }
+}

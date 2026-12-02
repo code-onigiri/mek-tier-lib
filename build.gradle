@@ -1,0 +1,327 @@
+import groovy.json.JsonOutput
+import javax.imageio.ImageIO
+import java.nio.file.Files
+
+plugins {
+    id 'net.neoforged.moddev' version '2.0.107'
+}
+
+version = mod_version
+group = mod_group_id
+
+sourceSets {
+    testmod {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+        resources.setSrcDirs([
+                layout.buildDirectory.dir('generated/testmod-resources'),
+                layout.buildDirectory.dir('generated/testmod-factory-loot'),
+                'src/testmod/resources'
+        ])
+    }
+    addonClient {
+        runtimeClasspath += sourceSets.testmod.runtimeClasspath
+    }
+}
+
+configurations {
+    testmodImplementation.extendsFrom implementation
+    testmodCompileOnly.extendsFrom compileOnly
+    testmodAnnotationProcessor.extendsFrom annotationProcessor
+}
+
+def generatedTestFactoryResources = layout.buildDirectory.dir('generated/testmod-resources')
+tasks.register('generateTestFactoryResources') {
+    inputs.files(configurations.testmodRuntimeClasspath)
+        outputs.dir(generatedTestFactoryResources)
+    doLast {
+        def outputRoot = generatedTestFactoryResources.get().asFile.toPath()
+        // Remove only obsolete copies previously produced by this task; the public generator
+        // now owns these three outputs in generated/testmod-factory-loot.
+        ['basic', 'seven_test', 'overclocked_test'].each { tier ->
+            Files.deleteIfExists(outputRoot.resolve(
+                    "data/mek_tier_testmod/loot_table/blocks/native_test_factory_${tier}.json"))
+            Files.deleteIfExists(outputRoot.resolve(
+                    "assets/mek_tier_testmod/blockstates/native_test_factory_${tier}.json"))
+            Files.deleteIfExists(outputRoot.resolve(
+                    "assets/mek_tier_testmod/models/item/native_test_factory_${tier}.json"))
+        }
+        Files.deleteIfExists(outputRoot.resolve('assets/mek_tier_testmod/lang/en_us.json'))
+        def mekanismJar = configurations.testmodRuntimeClasspath.files.find {
+            it.name == "mekanism-268560-${mekanism_curseforge_file_id}.jar"
+        }
+        if (mekanismJar == null) {
+            throw new GradleException('Could not find the Mekanism jar for test texture generation')
+        }
+        def types = ['smelting', 'enriching', 'crushing', 'compressing', 'combining',
+                     'purifying', 'injecting', 'infusing', 'sawing']
+        def langFile = outputRoot.resolve('assets/mekanism/lang/en_us.json').toFile()
+        def originalLang = file('src/testmod/resources/assets/mekanism/lang/en_us.json')
+        def lang = originalLang.exists() ? new groovy.json.JsonSlurper().parse(originalLang) : [:]
+        def tiers = [
+                [id: 'overclocked_test', processes: 11, color: 0x55DDFF, name: 'Overclocked Test'],
+                [id: 'seven_test', processes: 7, color: 0xFFAA33, name: 'Seven Test']
+        ]
+        def makeTexture = { String sourcePath, java.nio.file.Path target, int tint ->
+            def entry = zipTree(mekanismJar).matching { include sourcePath }.singleFile
+            def source = ImageIO.read(entry)
+            if (source == null) {
+                throw new GradleException("Unable to read Mekanism source texture: ${sourcePath}")
+            }
+            def image = new java.awt.image.BufferedImage(
+                    source.width, source.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            int tr = (tint >> 16) & 255
+            int tg = (tint >> 8) & 255
+            int tb = tint & 255
+            for (int y = 0; y < source.height; y++) {
+                for (int x = 0; x < source.width; x++) {
+                    int pixel = source.getRGB(x, y)
+                    int alpha = (pixel >>> 24) & 255
+                    int r = (pixel >>> 16) & 255
+                    int g = (pixel >>> 8) & 255
+                    int b = pixel & 255
+                    int lum = ((r * 299 + g * 587 + b * 114) / 1000) as int
+                    int rr = (tr * lum / 255) as int
+                    int gg = (tg * lum / 255) as int
+                    int bb = (tb * lum / 255) as int
+                    image.setRGB(x, y, (alpha << 24) | (rr << 16) | (gg << 8) | bb)
+                }
+            }
+            Files.createDirectories(target.parent)
+            ImageIO.write(image, 'png', target.toFile())
+        }
+        types.each { type ->
+            tiers.each { tier ->
+                String baseTexture = "assets/mekanism/textures/block/factory/${type}/${type}_factory_front.png"
+                String activeTexture = "assets/mekanism/textures/block/factory/${type}/${type}_factory_front_active.png"
+                makeTexture(baseTexture,
+                        outputRoot.resolve("assets/mekanism/textures/block/factory/${type}/${tier.id}.png"),
+                        tier.color as int)
+                makeTexture(activeTexture,
+                        outputRoot.resolve("assets/mekanism/textures/block/factory/${type}/${tier.id}_active.png"),
+                        tier.color as int)
+
+                String model = "factory/${type}/${tier.id}"
+                def writeJson = { String path, Object value ->
+                    def file = outputRoot.resolve(path).toFile()
+                    file.parentFile.mkdirs()
+                    file.text = JsonOutput.prettyPrint(JsonOutput.toJson(value))
+                }
+                ['inactive': false, 'active': true].each { state, isActive ->
+                    String variant = isActive ? 'active' : 'inactive'
+                    String front = "mekanism:block/factory/${type}/${tier.id}${isActive ? '_active' : ''}"
+                    String led = isActive ? 'active/advanced' : 'advanced'
+                    writeJson("assets/mekanism/models/block/${model}${isActive ? '/active' : ''}.json", [
+                            loader: 'neoforge:composite',
+                            parent: 'block/block',
+                            textures: [particle: front],
+                            children: [
+                                    base: [parent: "mekanism:block/factory/${type}/base",
+                                           textures: [front: front]],
+                                    front_led: [parent: "mekanism:block/factory/front_led/${led}"]
+                            ]
+                    ])
+                }
+                def multipart = []
+                ['north': 0, 'south': 180, 'east': 90, 'west': 270].each { facing, rotation ->
+                    [false, true].each { active ->
+                        def apply = [model: "mekanism:block/${model}${active ? '/active' : ''}"]
+                        if (rotation != 0) apply.y = rotation
+                        multipart << [when: [facing: facing, active: active.toString()], apply: apply]
+                    }
+                }
+                String blockPath = "${tier.id}_${type}_factory"
+                writeJson("assets/mekanism/blockstates/${blockPath}.json", [multipart: multipart])
+                writeJson("assets/mekanism/models/item/${blockPath}.json",
+                        [parent: "mekanism:block/${model}"])
+                String displayName = "${tier.name} ${type.capitalize()} Factory"
+                lang["block.mekanism.${blockPath}"] = displayName
+                lang["item.mekanism.${blockPath}"] = displayName
+                langFile.parentFile.mkdirs()
+            }
+        }
+        langFile.parentFile.mkdirs()
+        langFile.text = JsonOutput.prettyPrint(JsonOutput.toJson(lang))
+        // Consumer-owned test machines: one resource set per tier, matching the test mod IDs.
+        tiers.each { tier ->
+            def id = "test_machine_${tier.id}"
+            def writeMachineJson = { String path, Object value ->
+                def target = outputRoot.resolve(path).toFile()
+                target.parentFile.mkdirs()
+                target.text = JsonOutput.prettyPrint(JsonOutput.toJson(value))
+            }
+            writeMachineJson("assets/mek_tier_testmod/blockstates/${id}.json",
+                    [variants: ['': [model: "mek_tier_testmod:block/${id}"]]])
+            writeMachineJson("assets/mek_tier_testmod/models/block/${id}.json",
+                    [parent: 'minecraft:block/cube_all', textures: [all: 'minecraft:block/iron_block']])
+            writeMachineJson("assets/mek_tier_testmod/models/item/${id}.json",
+                    [parent: "mek_tier_testmod:block/${id}"])
+        }
+        ['test_install_seven', 'test_install_eleven'].each { id ->
+            def itemModel = outputRoot.resolve("assets/mek_tier_testmod/models/item/${id}.json").toFile()
+            itemModel.parentFile.mkdirs()
+            itemModel.text = JsonOutput.prettyPrint(JsonOutput.toJson([
+                    parent: 'minecraft:item/generated', textures: [layer0: 'minecraft:item/iron_ingot']]))
+        }
+    }
+}
+
+def generatedTestFactoryLoot = layout.buildDirectory.dir('generated/testmod-factory-loot')
+tasks.register('generateTestFactoryLoot', JavaExec) {
+    dependsOn tasks.named('compileTestmodJava')
+    classpath = files(sourceSets.testmod.output.classesDirs, sourceSets.main.output,
+            configurations.testmodRuntimeClasspath)
+    mainClass = "${mod_group_id}.testmod.GenerateFactoryLoot"
+    args generatedTestFactoryLoot.get().asFile.absolutePath, project.hasProperty('withFactoryAddonTiers').toString()
+    outputs.dir(generatedTestFactoryLoot)
+    inputs.property('withFactoryAddonTiers', project.hasProperty('withFactoryAddonTiers'))
+    doFirst {
+        // The output is profile-specific; clear it so switching profiles cannot leave stale tiers.
+        delete generatedTestFactoryLoot
+    }
+}
+
+tasks.named('processTestmodResources').configure {
+    dependsOn tasks.named('generateTestFactoryResources')
+    dependsOn tasks.named('generateTestFactoryLoot')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com/' } }
+        filter { includeGroup 'curse.maven' }
+    }
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+dependencies {
+    implementation "curse.maven:mekanism-268560:${mekanism_curseforge_file_id}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    if (!project.hasProperty('withoutCurseForgeAddons')) {
+        // CurseMaven uses fixed CurseForge file IDs and does not declare mod dependencies.
+        addonClientRuntimeOnly 'curse.maven:mekanism-extras-1026040:9476799'
+        addonClientRuntimeOnly 'curse.maven:mekanism-generators-268566:7904061'
+        addonClientRuntimeOnly 'curse.maven:mekanism-empowered-1256390:8064666'
+        addonClientRuntimeOnly 'curse.maven:mekanism-empowered-core-1256399:8064667'
+        addonClientRuntimeOnly 'curse.maven:kotlin-for-forge-351264:6994056'
+        if (project.hasProperty('withEvolvedAddons')) {
+            addonClientRuntimeOnly 'curse.maven:evolved-mekanism-1230085:9685802'
+            addonClientRuntimeOnly 'curse.maven:evolved-mekanism-extras-1268159:8678947'
+            addonClientRuntimeOnly 'curse.maven:iglee-library-541199:7000755'
+        }
+    }
+}
+
+neoForge {
+    version = neoforge_version
+    addModdingDependenciesTo(sourceSets.testmod)
+
+    runs {
+        client {
+            client()
+            sourceSet = sourceSets.addonClient
+            gameDirectory = project.file('run/client')
+        }
+
+        server {
+            server()
+            gameDirectory = project.file('run/server')
+        }
+
+        data {
+            data()
+            gameDirectory = project.file('run/data')
+            programArguments.addAll '--mod', mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        testClient {
+            client()
+            sourceSet = sourceSets.testmod
+            gameDirectory = project.file('run/test-client')
+        }
+
+        testAddonClient {
+            client()
+            sourceSet = sourceSets.addonClient
+            gameDirectory = project.file('run/test-addon-client')
+        }
+
+        testAddonSurrogateClient {
+            client()
+            sourceSet = sourceSets.addonClient
+            gameDirectory = project.file('run/test-addon-surrogate-client')
+            systemProperty 'mek_tier_testmod.addonSurrogates', 'true'
+        }
+
+        testServer {
+            server()
+            sourceSet = sourceSets.testmod
+            gameDirectory = project.file('run/test-server')
+        }
+
+        testGameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.testmod
+            gameDirectory = project.file('run/test-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'mek_tier_testmod'
+        }
+
+        testAddonGameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.addonClient
+            gameDirectory = project.file('run/test-addon-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'mek_tier_testmod'
+            systemProperty 'mek_tier_testmod.addonSurrogates', 'true'
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.console.level', 'debug'
+            if (name in ['client', 'testClient', 'testAddonClient', 'testAddonSurrogateClient']
+                  && project.hasProperty('quickPlayWorld')) {
+                programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlayWorld').toString()
+            }
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        mek_tier_testmod {
+            sourceSet sourceSets.testmod
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+}
+
+def modMetadata = [
+        mod_id                 : mod_id,
+        mod_name               : mod_name,
+        mod_version            : mod_version,
+        mod_license            : mod_license,
+        mod_authors            : mod_authors,
+        mod_homepage           : mod_homepage,
+        mod_description        : mod_description,
+        loader_version_range   : loader_version_range,
+        neoforge_version       : neoforge_version,
+        minecraft_version_range: minecraft_version_range
+]
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.properties modMetadata
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand modMetadata
+    }
+}
