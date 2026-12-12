@@ -8,8 +8,8 @@ import java.nio.file.Path;
 import javax.imageio.ImageIO;
 
 /**
- * Datagen utility that recolors the opaque portions of a mask while preserving the
- * luminance and alpha of the supplied base texture.
+ * Datagen utility that recolors regions of a base texture using an alpha mask.
+ * The original pixel brightness shades the tint, and the base alpha is unchanged.
  */
 public final class MaskedTextureGenerator {
 
@@ -17,8 +17,9 @@ public final class MaskedTextureGenerator {
     }
 
     /**
-     * The mask alpha controls recoloring strength: transparent pixels are unchanged and
-     * opaque pixels use the tier tint. The base texture's brightness and alpha are preserved.
+     * Mask RGB is ignored. Transparent mask pixels leave the base pixel unchanged; opaque
+     * mask pixels replace its RGB with the tier tint scaled by the base pixel's weighted RGB
+     * brightness. Partial mask alpha blends the two RGB values. Base alpha is copied unchanged.
      */
     public static void generate(Path baseTexture, Path maskTexture, Path output, FactoryTierDefinition tier)
           throws IOException {

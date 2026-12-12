@@ -142,9 +142,17 @@ safely does nothing when its add-on is absent or does not expose the requested t
 ## Datagen helpers
 
 `MaskedTextureGenerator.generate(base, mask, output, tier)` writes a PNG suitable for
-calling from the consumer's data provider. Use an RGBA mask: transparent pixels are not
-recolored, and alpha controls tint strength. The base texture's luminance and alpha are
-preserved in tinted regions. Base and mask images must have identical dimensions.
+calling from the consumer's data provider. Use a PNG with an alpha channel: transparent
+mask pixels leave the base unchanged, opaque pixels apply the tier tint shaded by the
+base pixel's brightness, and partial alpha blends the two. The mask's RGB is ignored,
+and the base texture's alpha is unchanged. Both images must have identical dimensions.
+
+The test mod uses this API to recolor just seven pixels on the third row of each 16×16
+factory front (zero-based `x=5..11`, `y=2`), both active and inactive. The housing,
+warning stripe and separate LED keep their original colors. Run
+`gradle generateTestFactoryTextures` to regenerate the test textures from the Mekanism JAR.
+
+![Smelting factory front: original, Seven Test (orange), and Overclocked Test (cyan)](docs/factory-texture-preview.png)
 
 `FactoryRecipeJson.shapedUpgrade(...)` creates a vanilla shaped-upgrade recipe JSON object;
 the consumer chooses its identifiers, patterns, ingredient, and output, then writes that

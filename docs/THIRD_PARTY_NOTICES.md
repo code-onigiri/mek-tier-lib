@@ -2,9 +2,9 @@
 
 ## Mekanism
 
-Development test factory assets in `src/testmod/resources/assets/mekanism/` include
-textures based on [Mekanism](https://github.com/mekanism/Mekanism/tree/1.21.x).
-These test resources are not included in the published library JAR.
+The generated development test factory textures and `docs/factory-texture-preview.png`
+are based on [Mekanism](https://github.com/mekanism/Mekanism/tree/1.21.x).
+They are not included in the published library JAR.
 
 MIT License
 

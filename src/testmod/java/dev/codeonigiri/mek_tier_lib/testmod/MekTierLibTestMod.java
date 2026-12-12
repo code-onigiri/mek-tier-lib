@@ -19,6 +19,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import javax.imageio.ImageIO;
@@ -398,13 +399,13 @@ public final class MekTierLibTestMod {
             tempDirectory = Files.createTempDirectory("mek-tier-lib-datagen-test");
             Path base = tempDirectory.resolve("base.png");
             Path mask = tempDirectory.resolve("mask.png");
-            BufferedImage baseImage = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
-            baseImage.setRGB(0, 0, 0xFFFFFFFF);
-            baseImage.setRGB(1, 0, 0xFF808080);
+            int[] basePixels = {0xFFFFFFFF, 0xFF808080, 0x7FFFFFFF, 0x00FF0000, 0xFF808080};
+            int[] maskPixels = {0xFF000000, 0x00FFFFFF, 0x80FFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
+            BufferedImage baseImage = new BufferedImage(basePixels.length, 1, BufferedImage.TYPE_INT_ARGB);
+            baseImage.setRGB(0, 0, basePixels.length, 1, basePixels, 0, basePixels.length);
             ImageIO.write(baseImage, "png", base.toFile());
-            BufferedImage maskImage = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
-            maskImage.setRGB(0, 0, 0xFFFFFFFF);
-            maskImage.setRGB(1, 0, 0x00000000);
+            BufferedImage maskImage = new BufferedImage(maskPixels.length, 1, BufferedImage.TYPE_INT_ARGB);
+            maskImage.setRGB(0, 0, maskPixels.length, 1, maskPixels, 0, maskPixels.length);
             ImageIO.write(maskImage, "png", mask.toFile());
 
             List<FactoryTierDefinition> tiers = List.of(
@@ -413,8 +414,11 @@ public final class MekTierLibTestMod {
             Path textures = tempDirectory.resolve("assets/testmod/textures/block");
             FactoryTierDataGenerator.generateTextures(tiers, base, mask, textures);
             BufferedImage tinted = ImageIO.read(textures.resolve("test_basic.png").toFile());
-            if (tinted == null || tinted.getRGB(0, 0) == baseImage.getRGB(0, 0)
-                  || tinted.getRGB(1, 0) != baseImage.getRGB(1, 0)) {
+            // Full mask, zero mask, partial mask with translucent base, transparent base, shaded tint.
+            int[] expectedPixels = {0xFFAA2211, 0xFF808080, 0x7FD49087, 0x00FF0000, 0xFF551108};
+            if (tinted == null || tinted.getWidth() != expectedPixels.length || tinted.getHeight() != 1
+                  || !Arrays.equals(expectedPixels, tinted.getRGB(0, 0, expectedPixels.length, 1,
+                        null, 0, expectedPixels.length))) {
                 throw new IllegalStateException("Masked tier texture generation did not preserve mask behavior");
             }
 

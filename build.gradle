@@ -1,6 +1,4 @@
 import groovy.json.JsonOutput
-import javax.imageio.ImageIO
-import java.nio.file.Files
 
 plugins {
     id 'net.neoforged.moddev' version '2.0.107'
@@ -14,7 +12,8 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
         resources.setSrcDirs([
-                layout.buildDirectory.dir('generated/testmod-resources'),
+                layout.buildDirectory.dir('generated/testmod-model-resources'),
+                layout.buildDirectory.dir('generated/testmod-factory-textures'),
                 layout.buildDirectory.dir('generated/testmod-factory-loot'),
                 'src/testmod/resources'
         ])
@@ -30,77 +29,42 @@ configurations {
     testmodAnnotationProcessor.extendsFrom annotationProcessor
 }
 
-def generatedTestFactoryResources = layout.buildDirectory.dir('generated/testmod-resources')
+def generatedTestFactoryTextures = layout.buildDirectory.dir('generated/testmod-factory-textures')
+def mekanismTextureJar = configurations.testmodRuntimeClasspath.filter {
+    it.name == "mekanism-268560-${mekanism_curseforge_file_id}.jar"
+}
+tasks.register('generateTestFactoryTextures', JavaExec) {
+    dependsOn tasks.named('compileTestmodJava')
+    classpath = files(sourceSets.testmod.output.classesDirs, sourceSets.main.output.classesDirs)
+    mainClass = "${mod_group_id}.testmod.GenerateFactoryTextures"
+    inputs.files(mekanismTextureJar)
+    outputs.dir(generatedTestFactoryTextures)
+    args generatedTestFactoryTextures.get().asFile.absolutePath
+    doFirst {
+        args mekanismTextureJar.singleFile.absolutePath
+        delete generatedTestFactoryTextures
+    }
+}
+
+def generatedTestFactoryResources = layout.buildDirectory.dir('generated/testmod-model-resources')
 tasks.register('generateTestFactoryResources') {
-    inputs.files(configurations.testmodRuntimeClasspath)
-        outputs.dir(generatedTestFactoryResources)
+    dependsOn tasks.named('generateTestFactoryTextures')
+    inputs.file('src/testmod/resources/assets/mekanism/lang/en_us.json')
+    outputs.dir(generatedTestFactoryResources)
     doLast {
+        delete generatedTestFactoryResources
         def outputRoot = generatedTestFactoryResources.get().asFile.toPath()
-        // Remove only obsolete copies previously produced by this task; the public generator
-        // now owns these three outputs in generated/testmod-factory-loot.
-        ['basic', 'seven_test', 'overclocked_test'].each { tier ->
-            Files.deleteIfExists(outputRoot.resolve(
-                    "data/mek_tier_testmod/loot_table/blocks/native_test_factory_${tier}.json"))
-            Files.deleteIfExists(outputRoot.resolve(
-                    "assets/mek_tier_testmod/blockstates/native_test_factory_${tier}.json"))
-            Files.deleteIfExists(outputRoot.resolve(
-                    "assets/mek_tier_testmod/models/item/native_test_factory_${tier}.json"))
-        }
-        Files.deleteIfExists(outputRoot.resolve('assets/mek_tier_testmod/lang/en_us.json'))
-        def mekanismJar = configurations.testmodRuntimeClasspath.files.find {
-            it.name == "mekanism-268560-${mekanism_curseforge_file_id}.jar"
-        }
-        if (mekanismJar == null) {
-            throw new GradleException('Could not find the Mekanism jar for test texture generation')
-        }
         def types = ['smelting', 'enriching', 'crushing', 'compressing', 'combining',
                      'purifying', 'injecting', 'infusing', 'sawing']
         def langFile = outputRoot.resolve('assets/mekanism/lang/en_us.json').toFile()
         def originalLang = file('src/testmod/resources/assets/mekanism/lang/en_us.json')
         def lang = originalLang.exists() ? new groovy.json.JsonSlurper().parse(originalLang) : [:]
         def tiers = [
-                [id: 'overclocked_test', processes: 11, color: 0x55DDFF, name: 'Overclocked Test'],
-                [id: 'seven_test', processes: 7, color: 0xFFAA33, name: 'Seven Test']
+                [id: 'overclocked_test', name: 'Overclocked Test'],
+                [id: 'seven_test', name: 'Seven Test']
         ]
-        def makeTexture = { String sourcePath, java.nio.file.Path target, int tint ->
-            def entry = zipTree(mekanismJar).matching { include sourcePath }.singleFile
-            def source = ImageIO.read(entry)
-            if (source == null) {
-                throw new GradleException("Unable to read Mekanism source texture: ${sourcePath}")
-            }
-            def image = new java.awt.image.BufferedImage(
-                    source.width, source.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-            int tr = (tint >> 16) & 255
-            int tg = (tint >> 8) & 255
-            int tb = tint & 255
-            for (int y = 0; y < source.height; y++) {
-                for (int x = 0; x < source.width; x++) {
-                    int pixel = source.getRGB(x, y)
-                    int alpha = (pixel >>> 24) & 255
-                    int r = (pixel >>> 16) & 255
-                    int g = (pixel >>> 8) & 255
-                    int b = pixel & 255
-                    int lum = ((r * 299 + g * 587 + b * 114) / 1000) as int
-                    int rr = (tr * lum / 255) as int
-                    int gg = (tg * lum / 255) as int
-                    int bb = (tb * lum / 255) as int
-                    image.setRGB(x, y, (alpha << 24) | (rr << 16) | (gg << 8) | bb)
-                }
-            }
-            Files.createDirectories(target.parent)
-            ImageIO.write(image, 'png', target.toFile())
-        }
         types.each { type ->
             tiers.each { tier ->
-                String baseTexture = "assets/mekanism/textures/block/factory/${type}/${type}_factory_front.png"
-                String activeTexture = "assets/mekanism/textures/block/factory/${type}/${type}_factory_front_active.png"
-                makeTexture(baseTexture,
-                        outputRoot.resolve("assets/mekanism/textures/block/factory/${type}/${tier.id}.png"),
-                        tier.color as int)
-                makeTexture(activeTexture,
-                        outputRoot.resolve("assets/mekanism/textures/block/factory/${type}/${tier.id}_active.png"),
-                        tier.color as int)
-
                 String model = "factory/${type}/${tier.id}"
                 def writeJson = { String path, Object value ->
                     def file = outputRoot.resolve(path).toFile()
