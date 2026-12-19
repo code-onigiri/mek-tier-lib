@@ -1,13 +1,13 @@
 # MEK Tier Library
 
-[![MEK Tier Library — test factories](MEK-Tier-Library.png)](MEK-Tier-Library.png)
+[<img src="MEK-Tier-Library.png" width="160" alt="Seven- and eleven-lane factory examples">](MEK-Tier-Library.png)
 
-- [CurseForge 登録シート・Summary・Jar・依存関係](CURSEFORGE.md)
-- [Description — English / 日本語](description.md)
-- [Forge 1.20.1 更新履歴](forge-1.20.1.md) / [NeoForge 1.21.1 更新履歴](neoforge-1.21.1.md)
-- [400×400 アイコン](MEK-Tier-Library.png) / [第三者の権利表記](THIRD_PARTY_NOTICES.md)
+- [CurseForge listing, downloads and dependencies](CURSEFORGE.md)
+- [Project description and tier settings](description.md)
+- Changelogs: [Forge 1.20.1](forge-1.20.1.md) · [NeoForge 1.21.1](neoforge-1.21.1.md)
+- [Project icon (400 × 400)](MEK-Tier-Library.png) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-## Factory examples / 工場の使用例
+## Factory examples
 
 | [Parallel processing](factory-running.png) | [Scrolled to the last lane](factory-scrolled.png) |
 |---|---|
