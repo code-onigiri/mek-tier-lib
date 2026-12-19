@@ -17,7 +17,7 @@ public interface FactoryScrollAccess {
     default void mekTierLib$clipProcessArea(GuiGraphics graphics) {
         int x = mekTierLib$getGuiLeft();
         int y = mekTierLib$getGuiTop();
-        // Minecraft 1.21.1 scissor coordinates are screen-relative, regardless of the drawing pose.
+        // Scissor coordinates are screen-relative, regardless of the drawing pose.
         graphics.enableScissor(x + mekTierLib$getTrackLeft(), y + 10,
               x + mekTierLib$getTrackRight(), y + mekTierLib$getTrackY() - 1);
     }

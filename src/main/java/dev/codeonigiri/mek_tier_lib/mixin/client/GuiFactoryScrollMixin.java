@@ -42,7 +42,9 @@ public abstract class GuiFactoryScrollMixin implements FactoryScrollAccess {
     @Unique private int mekTierLib$progressStartX;
     @Unique private boolean mekTierLib$scrollDragging;
 
-    @Inject(method = "<init>", at = @At("RETURN"))
+    @Inject(
+          method = "<init>(Lmekanism/common/inventory/container/tile/MekanismTileContainer;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/chat/Component;)V",
+          at = @At("RETURN"))
     private void mekTierLib$expandGuiForScrollBar(
           MekanismTileContainer<TileEntityFactory<?>> container,
           Inventory inventory,
@@ -57,7 +59,7 @@ public abstract class GuiFactoryScrollMixin implements FactoryScrollAccess {
         }
     }
 
-    @Inject(method = "addGuiElements", at = @At("HEAD"))
+    @Inject(method = "addGuiElements()V", at = @At("HEAD"))
     private void mekTierLib$restoreSlotPositionsBeforeRebuild(CallbackInfo ci) {
         // Resizing rebuilds the widgets but keeps the same menu and slots.
         mekTierLib$processSlots.forEach((x, slots) -> {
@@ -67,7 +69,7 @@ public abstract class GuiFactoryScrollMixin implements FactoryScrollAccess {
         });
     }
 
-    @Inject(method = "addGuiElements", at = @At("TAIL"))
+    @Inject(method = "addGuiElements()V", at = @At("TAIL"))
     private void mekTierLib$initializeProcessScroll(CallbackInfo ci) {
         GuiFactory gui = (GuiFactory) (Object) this;
         TileEntityFactory<?> factory = gui.getTileEntity();
@@ -129,7 +131,7 @@ public abstract class GuiFactoryScrollMixin implements FactoryScrollAccess {
             return;
         }
         mekTierLib$progressBars.addAll(candidates);
-        mekTierLib$progressStartX = candidates.getFirst().getRelativeX();
+        mekTierLib$progressStartX = candidates.get(0).getRelativeX();
         mekTierLib$scrollOffset = Math.min(mekTierLib$scrollOffset, mekTierLib$processCount - mekTierLib$visibleProcesses);
         mekTierLib$applyProcessScroll();
     }

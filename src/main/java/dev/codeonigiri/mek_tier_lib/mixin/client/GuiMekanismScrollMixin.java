@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = GuiMekanism.class, remap = false)
 public abstract class GuiMekanismScrollMixin {
 
-    @Inject(method = "renderBg", at = @At("TAIL"))
+    @Inject(method = "renderBg(Lnet/minecraft/client/gui/GuiGraphics;FII)V", at = @At("TAIL"), remap = true)
     private void mekTierLib$renderFactoryScrollBar(
           GuiGraphics graphics, float partialTick, int mouseX, int mouseY, CallbackInfo ci) {
         if (!((Object) this instanceof FactoryScrollAccess scroll) || !scroll.mekTierLib$hasProcessScroll()) {
@@ -31,18 +31,18 @@ public abstract class GuiMekanismScrollMixin {
         graphics.fill(thumbLeft + 1, top, thumbRight - 1, top + 4, 0xFFC6C6C6);
     }
 
-    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "mouseScrolled(DDD)Z", at = @At("HEAD"), cancellable = true, remap = true)
     private void mekTierLib$scrollFactoryProcesses(
-          double mouseX, double mouseY, double horizontalAmount, double verticalAmount,
+          double mouseX, double mouseY, double amount,
           CallbackInfoReturnable<Boolean> cir) {
-        if (verticalAmount != 0 && (Object) this instanceof FactoryScrollAccess scroll
+        if (amount != 0 && (Object) this instanceof FactoryScrollAccess scroll
               && scroll.mekTierLib$isProcessArea(mouseX, mouseY)) {
-            scroll.mekTierLib$scrollBy(verticalAmount < 0 ? 1 : -1);
+            scroll.mekTierLib$scrollBy(amount < 0 ? 1 : -1);
             cir.setReturnValue(true);
         }
     }
 
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "mouseClicked(DDI)Z", at = @At("HEAD"), cancellable = true, remap = true)
     private void mekTierLib$clickFactoryScrollTrack(
           double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (button == 0 && (Object) this instanceof FactoryScrollAccess scroll
@@ -53,7 +53,7 @@ public abstract class GuiMekanismScrollMixin {
         }
     }
 
-    @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "mouseDragged(DDIDD)Z", at = @At("HEAD"), cancellable = true, remap = true)
     private void mekTierLib$dragFactoryScrollThumb(
           double mouseX, double mouseY, int button, double dragX, double dragY,
           CallbackInfoReturnable<Boolean> cir) {
@@ -64,7 +64,7 @@ public abstract class GuiMekanismScrollMixin {
         }
     }
 
-    @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "mouseReleased(DDI)Z", at = @At("HEAD"), cancellable = true, remap = true)
     private void mekTierLib$releaseFactoryScrollThumb(
           double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         if (button == 0 && (Object) this instanceof FactoryScrollAccess scroll

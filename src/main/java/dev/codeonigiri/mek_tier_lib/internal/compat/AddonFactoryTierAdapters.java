@@ -21,7 +21,7 @@ import mekanism.common.block.attribute.AttributeUpgradeSupport;
 import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.tier.FactoryTier;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /**
  * Optional, reflection-only integrations for add-ons that provide their own factory tiers or
@@ -40,11 +40,11 @@ public final class AddonFactoryTierAdapters {
     private static final Set<String> EVOLVED_TIER_IDS =
           Set.of("overclocked", "quantum", "dense", "multiversal", "creative");
 
-    private static final String EXTRAS_TIER = "com.jerry.mekextras.common.tier.ExtraFactoryTier";
-    private static final String EXTRAS_TIER_INTERFACE = "com.jerry.mekextras.api.tier.IAdvancedTier";
-    private static final String EXTRAS_TIER_ATTRIBUTE = "com.jerry.mekextras.common.block.attribute.ExtraAttributeTier";
-    private static final String EXTRAS_UPGRADEABLE = "com.jerry.mekextras.common.block.attribute.ExtraAttributeUpgradeable";
-    private static final String EXTRAS_UPGRADE = "com.jerry.mekextras.api.ExtraUpgrade";
+    private static final String EXTRAS_TIER = "com.jerry.mekanism_extras.common.tier.ExtraFactoryTier";
+    private static final String EXTRAS_TIER_INTERFACE = "com.jerry.mekanism_extras.api.tier.IAdvancedTier";
+    private static final String EXTRAS_TIER_ATTRIBUTE = "com.jerry.mekanism_extras.common.block.attribute.ExtraAttributeTier";
+    private static final String EXTRAS_UPGRADEABLE = "com.jerry.mekanism_extras.common.block.attribute.ExtraAttributeUpgradeable";
+    private static final String EXTRAS_UPGRADE = "com.jerry.mekanism_extras.api.ExtraUpgrade";
 
     private static final String EM_EXTRAS_TIER = "io.github.masyumero.emextras.common.tier.EMExtraFactoryTier";
     private static final String EM_EXTRAS_TIER_INTERFACE = "io.github.masyumero.emextras.api.tier.IEMExtraTier";
@@ -303,7 +303,7 @@ public final class AddonFactoryTierAdapters {
             if (upgrades.isEmpty()) {
                 return false;
             }
-            type.add(AttributeUpgradeSupport.create(upgrades.toArray(Upgrade[]::new)));
+            type.add(new AttributeUpgradeSupport(upgrades));
             return true;
         } catch (ReflectiveOperationException | LinkageError | ClassCastException ignored) {
             return false;

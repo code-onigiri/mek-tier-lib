@@ -5,7 +5,6 @@ import dev.codeonigiri.mek_tier_lib.internal.MekanismTierRegistry;
 import java.util.ArrayList;
 import java.util.Arrays;
 import mekanism.api.tier.BaseTier;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.level.material.MapColor;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,16 +24,11 @@ public abstract class BaseTierMixin {
     @Shadow
     @Final
     @Mutable
-    public static java.util.function.IntFunction<BaseTier> BY_ID;
-
-    @Shadow
-    @Final
-    @Mutable
-    public static net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, BaseTier> STREAM_CODEC;
+    private static BaseTier[] TIERS;
 
     @Invoker("<init>")
     private static BaseTier mekTierLib$invokeConstructor(
-          String enumName, int ordinal, String displayName, int[] rgb, MapColor mapColor) {
+                  String enumName, int ordinal, String name, int[] rgb, MapColor mapColor) {
         throw new AssertionError();
     }
 
@@ -66,8 +60,6 @@ public abstract class BaseTierMixin {
             );
             MekanismTierRegistry.addBaseTier(definition.id(), tier);
         }
-        BY_ID = net.minecraft.util.ByIdMap.continuous(BaseTier::ordinal, BaseTier.values(),
-              net.minecraft.util.ByIdMap.OutOfBoundsStrategy.WRAP);
-        STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, BaseTier::ordinal);
+        TIERS = BaseTier.values();
     }
 }

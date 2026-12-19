@@ -4,11 +4,9 @@ import dev.codeonigiri.mek_tier_lib.api.FactoryTierDefinition;
 import dev.codeonigiri.mek_tier_lib.api.ItemProcessingLane;
 import dev.codeonigiri.mek_tier_lib.api.ItemProcessingRecipe;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -54,8 +52,8 @@ public final class TestTierMachine extends Block implements EntityBlock {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
-          Player player, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos,
+          Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof Entity machine) {
             player.openMenu(new SimpleMenuProvider(
                   (id, inventory, ignored) -> ChestMenu.threeRows(id, inventory, machine.inventory),
@@ -65,14 +63,7 @@ public final class TestTierMachine extends Block implements EntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
-          BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        useWithoutItem(state, level, pos, player, hit);
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof Entity machine) {
             Containers.dropContents(level, pos, machine.inventory);
         }
@@ -115,15 +106,15 @@ public final class TestTierMachine extends Block implements EntityBlock {
         }
 
         @Override
-        protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-            super.saveAdditional(tag, registries);
-            tag.put("items", inventory.createTag(registries));
+        protected void saveAdditional(CompoundTag tag) {
+            super.saveAdditional(tag);
+            tag.put("items", inventory.createTag());
         }
 
         @Override
-        protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-            super.loadAdditional(tag, registries);
-            inventory.fromTag(tag.getList("items", 10), registries);
+        public void load(CompoundTag tag) {
+            super.load(tag);
+            inventory.fromTag(tag.getList("items", 10));
         }
     }
 }

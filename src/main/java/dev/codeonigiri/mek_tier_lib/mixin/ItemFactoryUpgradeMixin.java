@@ -30,7 +30,7 @@ public abstract class ItemFactoryUpgradeMixin implements FactoryUpgradeGuard {
     private void mekTierLib$checkTargetTier(BlockState current, BaseTier requestedTier,
           CallbackInfoReturnable<BlockState> cir) {
         if ((mekTierLib$checkTarget || current.getBlock() instanceof ItemFactoryRecipeSource)
-              && Attribute.getBaseTier(upgradeBlock.get()) != requestedTier) {
+              && Attribute.getBaseTier(upgradeBlock.get().getBlock()) != requestedTier) {
             cir.setReturnValue(current);
         }
     }

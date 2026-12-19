@@ -1,8 +1,19 @@
 import groovy.json.JsonOutput
 
-plugins {
-    id 'net.neoforged.moddev' version '2.0.107'
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies { classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT' }
 }
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+apply plugin: 'org.spongepowered.mixin'
 
 version = mod_version
 group = mod_group_id
@@ -18,20 +29,16 @@ sourceSets {
                 'src/testmod/resources'
         ])
     }
-    addonClient {
-        runtimeClasspath += sourceSets.testmod.runtimeClasspath
-    }
 }
 
 configurations {
     testmodImplementation.extendsFrom implementation
     testmodCompileOnly.extendsFrom compileOnly
-    testmodAnnotationProcessor.extendsFrom annotationProcessor
 }
 
 def generatedTestFactoryTextures = layout.buildDirectory.dir('generated/testmod-factory-textures')
 def mekanismTextureJar = configurations.testmodRuntimeClasspath.filter {
-    it.name == "mekanism-268560-${mekanism_curseforge_file_id}.jar"
+    it.name.startsWith('Mekanism-1.20.1-') && !it.name.endsWith('-generators.jar')
 }
 tasks.register('generateTestFactoryTextures', JavaExec) {
     dependsOn tasks.named('compileTestmodJava')
@@ -76,7 +83,7 @@ tasks.register('generateTestFactoryResources') {
                     String front = "mekanism:block/factory/${type}/${tier.id}${isActive ? '_active' : ''}"
                     String led = isActive ? 'active/advanced' : 'advanced'
                     writeJson("assets/mekanism/models/block/${model}${isActive ? '/active' : ''}.json", [
-                            loader: 'neoforge:composite',
+                            loader: 'forge:composite',
                             parent: 'block/block',
                             textures: [particle: front],
                             children: [
@@ -151,123 +158,60 @@ tasks.named('processTestmodResources').configure {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-base {
-    archivesName = mod_id
-}
-
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+base.archivesName = "${mod_id}-forge-${minecraft_version}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories {
-    exclusiveContent {
-        forRepository { maven { url = 'https://cursemaven.com/' } }
-        filter { includeGroup 'curse.maven' }
-    }
+    mavenCentral()
+    maven { url = 'https://modmaven.dev'; content { includeGroup 'mekanism' } }
+    maven { url = 'https://cursemaven.com/'; content { includeGroup 'curse.maven' } }
     maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
 }
 
 dependencies {
-    implementation "curse.maven:mekanism-268560:${mekanism_curseforge_file_id}"
+    minecraft "net.minecraftforge:forge:${forge_version}"
+    implementation fg.deobf('mekanism:Mekanism:1.20.1-10.4.16.80')
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    if (!project.hasProperty('withoutCurseForgeAddons')) {
-        // CurseMaven uses fixed CurseForge file IDs and does not declare mod dependencies.
-        addonClientRuntimeOnly 'curse.maven:mekanism-extras-1026040:9476799'
-        addonClientRuntimeOnly 'curse.maven:mekanism-generators-268566:7904061'
-        addonClientRuntimeOnly 'curse.maven:mekanism-empowered-1256390:8064666'
-        addonClientRuntimeOnly 'curse.maven:mekanism-empowered-core-1256399:8064667'
-        addonClientRuntimeOnly 'curse.maven:kotlin-for-forge-351264:6994056'
-        if (project.hasProperty('withEvolvedAddons')) {
-            addonClientRuntimeOnly 'curse.maven:evolved-mekanism-1230085:9685802'
-            addonClientRuntimeOnly 'curse.maven:evolved-mekanism-extras-1268159:8678947'
-            addonClientRuntimeOnly 'curse.maven:iglee-library-541199:7000755'
-        }
+    if (project.hasProperty('withFactoryAddonTiers') || project.hasProperty('withEvolvedAddons')) {
+        runtimeOnly fg.deobf('curse.maven:mekanism-extras-1026040:8247562')
+        runtimeOnly fg.deobf('mekanism:Mekanism:1.20.1-10.4.16.80:generators')
+    }
+    if (project.hasProperty('withEvolvedAddons')) {
+        runtimeOnly fg.deobf('curse.maven:evolved-mekanism-1230085:9352796')
+        runtimeOnly fg.deobf('curse.maven:iglee-library-541199:6987117')
+        runtimeOnly fg.deobf('curse.maven:evolved-mekanism-extras-1268159:9487943')
     }
 }
 
-neoForge {
-    version = neoforge_version
-    addModdingDependenciesTo(sourceSets.testmod)
-
+minecraft {
+    mappings channel: 'official', version: minecraft_version
     runs {
-        client {
-            client()
-            sourceSet = sourceSets.addonClient
-            gameDirectory = project.file('run/client')
-        }
-
-        server {
-            server()
-            gameDirectory = project.file('run/server')
-        }
-
-        data {
-            data()
-            gameDirectory = project.file('run/data')
-            programArguments.addAll '--mod', mod_id, '--all',
-                    '--output', file('src/generated/resources/').getAbsolutePath(),
-                    '--existing', file('src/main/resources/').getAbsolutePath()
-        }
-
-        testClient {
-            client()
-            sourceSet = sourceSets.testmod
-            gameDirectory = project.file('run/test-client')
-        }
-
-        testAddonClient {
-            client()
-            sourceSet = sourceSets.addonClient
-            gameDirectory = project.file('run/test-addon-client')
-        }
-
-        testAddonSurrogateClient {
-            client()
-            sourceSet = sourceSets.addonClient
-            gameDirectory = project.file('run/test-addon-surrogate-client')
-            systemProperty 'mek_tier_testmod.addonSurrogates', 'true'
-        }
-
-        testServer {
-            server()
-            sourceSet = sourceSets.testmod
-            gameDirectory = project.file('run/test-server')
-        }
-
-        testGameTestServer {
-            type = 'gameTestServer'
-            sourceSet = sourceSets.testmod
-            gameDirectory = project.file('run/test-gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'mek_tier_testmod'
-        }
-
-        testAddonGameTestServer {
-            type = 'gameTestServer'
-            sourceSet = sourceSets.addonClient
-            gameDirectory = project.file('run/test-addon-gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'mek_tier_testmod'
-            systemProperty 'mek_tier_testmod.addonSurrogates', 'true'
-        }
-
         configureEach {
-            systemProperty 'forge.logging.console.level', 'debug'
-            if (name in ['client', 'testClient', 'testAddonClient', 'testAddonSurrogateClient']
-                  && project.hasProperty('quickPlayWorld')) {
-                programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlayWorld').toString()
+            workingDirectory file("run/${name}")
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', file('build/createSrgToMcp/output.srg').absolutePath
+            property 'mek_tier_testmod.addonSurrogates', project.hasProperty('withFactoryAddonTiers').toString()
+            mods {
+                mek_tier_lib { source sourceSets.main }
+                mek_tier_testmod { source sourceSets.testmod }
             }
         }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
+        client {
+            if (project.hasProperty('quickPlayWorld')) args '--quickPlaySingleplayer', project.property('quickPlayWorld')
         }
-        mek_tier_testmod {
-            sourceSet sourceSets.testmod
-        }
+        server { args '--nogui' }
+        gameTestServer { property 'forge.enabledGameTestNamespaces', 'mek_tier_testmod' }
     }
 }
 
-sourceSets.main.resources {
-    srcDir 'src/generated/resources'
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+jar {
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json", 'Implementation-Version': mod_version)
+    finalizedBy 'reobfJar'
 }
 
 def modMetadata = [
@@ -279,13 +223,12 @@ def modMetadata = [
         mod_homepage           : mod_homepage,
         mod_description        : mod_description,
         loader_version_range   : loader_version_range,
-        neoforge_version       : neoforge_version,
         minecraft_version_range: minecraft_version_range
 ]
 
 tasks.named('processResources', ProcessResources).configure {
     inputs.properties modMetadata
-    filesMatching('META-INF/neoforge.mods.toml') {
+    filesMatching('META-INF/mods.toml') {
         expand modMetadata
     }
 }

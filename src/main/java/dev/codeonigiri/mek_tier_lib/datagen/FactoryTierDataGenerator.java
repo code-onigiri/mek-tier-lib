@@ -15,7 +15,7 @@ import java.util.Objects;
 /**
  * File-based Datagen helpers for consumers that own their factory blocks and resources.
  *
- * <p>Inputs and outputs are explicit so this helper can be called from any NeoForge
+ * <p>Inputs and outputs are explicit so this helper can be called from any Forge
  * {@code DataProvider} without imposing a particular registry or resource-pack layout.</p>
  */
 public final class FactoryTierDataGenerator {
@@ -185,7 +185,7 @@ public final class FactoryTierDataGenerator {
             String previousFactory = namespace + ":" + factoryIdPrefix + previous.id();
             String resultFactory = namespace + ":" + factoryIdPrefix + current.id();
             String tierIngredient = tierIngredientPrefix + current.id();
-            Path output = outputDirectory.resolve("data").resolve(namespace).resolve("recipe")
+            Path output = outputDirectory.resolve("data").resolve(namespace).resolve("recipes")
                   .resolve(recipePathPrefix + current.id() + ".json");
             Files.createDirectories(output.getParent());
             Files.writeString(output, GSON.toJson(FactoryRecipeJson.shapedUpgrade(
@@ -265,18 +265,23 @@ public final class FactoryTierDataGenerator {
             JsonObject copyName = new JsonObject();
             copyName.addProperty("function", "minecraft:copy_name");
             copyName.addProperty("source", "block_entity");
-            JsonObject copyComponents = new JsonObject();
-            copyComponents.addProperty("function", "minecraft:copy_components");
-            copyComponents.addProperty("source", "block_entity");
-            var included = new com.google.gson.JsonArray();
-            for (String component : List.of("ejector", "owner", "redstone_control", "security",
-                  "side_config", "sorting", "upgrades", "energy", "items")) {
-                included.add("mekanism:" + component);
+            JsonObject copyNbt = new JsonObject();
+            copyNbt.addProperty("function", "minecraft:copy_nbt");
+            copyNbt.addProperty("source", "block_entity");
+            var ops = new com.google.gson.JsonArray();
+            for (String tag : List.of("componentSecurity.owner", "componentSecurity.securityMode",
+                  "componentUpgrade", "componentConfig", "componentEjector", "sorting", "controlType",
+                  "EnergyContainers", "Items")) {
+                JsonObject op = new JsonObject();
+                op.addProperty("op", "replace");
+                op.addProperty("source", tag);
+                op.addProperty("target", "mekData." + tag.substring(tag.lastIndexOf('.') + 1));
+                ops.add(op);
             }
-            copyComponents.add("include", included);
+            copyNbt.add("ops", ops);
             var functions = new com.google.gson.JsonArray();
             functions.add(copyName);
-            functions.add(copyComponents);
+            functions.add(copyNbt);
             JsonObject entry = new JsonObject();
             entry.addProperty("type", "minecraft:item");
             entry.addProperty("name", namespace + ":" + path);
@@ -291,7 +296,7 @@ public final class FactoryTierDataGenerator {
             JsonObject loot = new JsonObject();
             loot.addProperty("type", "minecraft:block");
             loot.add("pools", pools);
-            writeJson(generatedResources.resolve("data").resolve(namespace).resolve("loot_table/blocks")
+            writeJson(generatedResources.resolve("data").resolve(namespace).resolve("loot_tables/blocks")
                   .resolve(path + ".json"), loot);
         }
     }

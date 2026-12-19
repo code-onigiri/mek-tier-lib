@@ -37,7 +37,7 @@ public final class ItemProcessingLane {
             return output;
         }
         ItemStack result = recipe.output();
-        if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result)
+        if (!output.isEmpty() && (!ItemStack.isSameItemSameTags(output, result)
               || output.getCount() + result.getCount() > output.getMaxStackSize())) {
             reset();
             return output;
@@ -46,7 +46,7 @@ public final class ItemProcessingLane {
             reset();
             return output;
         }
-        if (currentRecipe != recipe || !ItemStack.isSameItemSameComponents(currentInput, input)) {
+        if (currentRecipe != recipe || !ItemStack.isSameItemSameTags(currentInput, input)) {
             progress = 0;
             currentRecipe = recipe;
             currentInput = input.copyWithCount(1);

@@ -14,7 +14,7 @@ public final class FactoryTierRegistry {
     /**
      * Adds a tier to Mekanism itself, not just to the calling mod's factory family.
      * Register from the mod constructor and order the mod before Mekanism in
-     * {@code neoforge.mods.toml}. Provide resources for the additional Mekanism factories.
+     * {@code mods.toml}. Provide resources for the additional Mekanism factories.
      */
     public static FactoryTierDefinition register(FactoryTierDefinition definition) {
         return MekanismTierRegistry.register(definition);

@@ -12,6 +12,7 @@ import mekanism.common.inventory.slot.FactoryInputInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tier.FactoryTier;
+import mekanism.api.math.FloatingLong;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,8 +26,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import mekanism.common.item.ItemTierInstaller;
 import mekanism.common.tile.interfaces.IRedstoneControl.RedstoneControl;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(MekTierLibTestMod.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -129,15 +130,15 @@ public final class NativeFactoryGameTests {
     private static void testItemRoundTrip(GameTestHelper helper, String tier, int processes) {
         BlockPos pos = new BlockPos(1, 1, 1);
         var factory = MekTierLibTestMod.nativeFactories().get(tier);
-        helper.setBlock(pos, factory.block().get());
-        ItemRecipeFactoryBlockEntity original = helper.getBlockEntity(pos);
+        helper.setBlock(pos, factory.block().getBlock());
+        var original = (ItemRecipeFactoryBlockEntity) helper.getBlockEntity(pos);
         var inputs = original.getInventorySlots(null).stream().filter(FactoryInputInventorySlot.class::isInstance).toList();
         var outputs = original.getInventorySlots(null).stream().filter(OutputInventorySlot.class::isInstance).toList();
         inputs.get(0).setStack(new ItemStack(Items.COBBLESTONE, 12));
         outputs.get(0).setStack(new ItemStack(Items.OAK_PLANKS, 5));
         inputs.get(processes - 1).setStack(new ItemStack(Items.COBBLESTONE, 9));
         outputs.get(processes - 1).setStack(new ItemStack(Items.OAK_PLANKS, 3));
-        long energy = Math.min(1_000, original.getEnergyContainer().getMaxEnergy());
+        var energy = FloatingLong.create(1_000).min(original.getEnergyContainer().getMaxEnergy());
         original.getEnergyContainer().setEnergy(energy);
         original.setControlType(RedstoneControl.HIGH);
         original.toggleSorting();
@@ -152,8 +153,8 @@ public final class NativeFactoryGameTests {
             helper.fail("Expected one factory drop for " + tier + ", found " + drops.size());
             return;
         }
-        ItemStack dropped = drops.getFirst().getItem().copy();
-        drops.getFirst().discard();
+        ItemStack dropped = drops.get(0).getItem().copy();
+        drops.get(0).discard();
         BlockPos support = absolute.below();
         helper.getLevel().setBlockAndUpdate(support, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
         var hit = new BlockHitResult(Vec3.atCenterOf(support), Direction.UP, support, false);
@@ -175,7 +176,7 @@ public final class NativeFactoryGameTests {
               || restoredInputs.get(processes - 1).getCount() != 9
               || !restoredOutputs.get(processes - 1).getStack().is(Items.OAK_PLANKS)
               || restoredOutputs.get(processes - 1).getCount() != 3
-              || restored.getEnergyContainer().getEnergy() != energy
+              || !restored.getEnergyContainer().getEnergy().equals(energy)
               || restored.getControlType() != RedstoneControl.HIGH || !restored.isSorting()) {
             helper.fail("Factory item did not preserve inventory, energy, redstone or sorting: " + tier);
         }
@@ -210,7 +211,7 @@ public final class NativeFactoryGameTests {
 
     private static void assertMekanismUpgrade(GameTestHelper helper, FactoryType type, FactoryTier from,
           FactoryTier to, FactoryTier rejected) {
-        var state = MekanismBlocks.getFactory(from, type).value().defaultBlockState();
+        var state = MekanismBlocks.getFactory(from, type).getBlock().defaultBlockState();
         var upgrade = Attribute.get(state, AttributeUpgradeable.class);
         if (to == null) {
             if (upgrade != null) {
@@ -219,7 +220,7 @@ public final class NativeFactoryGameTests {
             return;
         }
         if (upgrade == null || upgrade.upgradeResult(state, to.getBaseTier()).getBlock()
-              != MekanismBlocks.getFactory(to, type).value()) {
+              != MekanismBlocks.getFactory(to, type).getBlock()) {
             helper.fail(type + " " + from + " did not link to " + to);
             return;
         }
@@ -231,18 +232,18 @@ public final class NativeFactoryGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void factoryUpgradeChain(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, MekTierLibTestMod.nativeFactories().get("basic").block().get());
-        ItemRecipeFactoryBlockEntity original = helper.getBlockEntity(pos);
+        helper.setBlock(pos, MekTierLibTestMod.nativeFactories().get("basic").block().getBlock());
+        var original = (ItemRecipeFactoryBlockEntity) helper.getBlockEntity(pos);
         var inputs = original.getInventorySlots(null).stream().filter(FactoryInputInventorySlot.class::isInstance).toList();
         var outputs = original.getInventorySlots(null).stream().filter(OutputInventorySlot.class::isInstance).toList();
         inputs.get(0).setStack(new ItemStack(Items.COBBLESTONE, 12));
         outputs.get(0).setStack(new ItemStack(Items.OAK_PLANKS, 5));
-        long energy = Math.min(1_000, original.getEnergyContainer().getMaxEnergy());
+        var energy = FloatingLong.create(1_000).min(original.getEnergyContainer().getMaxEnergy());
         original.getEnergyContainer().setEnergy(energy);
         original.setControlType(RedstoneControl.HIGH);
         original.toggleSorting();
         original.setFacing(Direction.EAST);
-        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+        var player = helper.makeMockPlayer();
         var absolute = helper.absolutePos(pos);
 
         var upgradeable = mekanism.common.block.attribute.Attribute.get(
@@ -252,10 +253,10 @@ public final class NativeFactoryGameTests {
             helper.fail("Factory accepted an installer for an unrelated tier");
         }
         upgrade(helper, player, absolute, original, MekTierLibTestMod.SEVEN_PROCESS_TIER_ID);
-        ItemRecipeFactoryBlockEntity seven = helper.getBlockEntity(pos);
+        var seven = (ItemRecipeFactoryBlockEntity) helper.getBlockEntity(pos);
         assertUpgradedState(helper, seven, 7, energy);
         upgrade(helper, player, absolute, seven, MekTierLibTestMod.TEST_TIER_ID);
-        ItemRecipeFactoryBlockEntity eleven = helper.getBlockEntity(pos);
+        var eleven = (ItemRecipeFactoryBlockEntity) helper.getBlockEntity(pos);
         assertUpgradedState(helper, eleven, 11, energy);
         if (mekanism.common.block.attribute.Attribute.get(eleven.getBlockState(),
               mekanism.common.block.attribute.AttributeUpgradeable.class) != null) {
@@ -275,20 +276,20 @@ public final class NativeFactoryGameTests {
         if (installer.useOn(context) != InteractionResult.CONSUME) {
             helper.fail("Installer did not upgrade to " + targetId);
         }
-        if (helper.getLevel().getBlockState(pos).getBlock() != target.block().get()) {
+        if (helper.getLevel().getBlockState(pos).getBlock() != target.block().getBlock()) {
             helper.fail("Installer upgraded to the wrong machine for " + targetId);
         }
     }
 
     private static void assertUpgradedState(GameTestHelper helper, ItemRecipeFactoryBlockEntity machine,
-          int processes, long energy) {
+          int processes, FloatingLong energy) {
         var slots = machine.getInventorySlots(null);
         var inputs = slots.stream().filter(FactoryInputInventorySlot.class::isInstance).toList();
         var outputs = slots.stream().filter(OutputInventorySlot.class::isInstance).toList();
         if (machine.tier.processes != processes || inputs.size() != processes || outputs.size() != processes
               || !inputs.get(0).getStack().is(Items.COBBLESTONE) || inputs.get(0).getCount() != 12
               || !outputs.get(0).getStack().is(Items.OAK_PLANKS) || outputs.get(0).getCount() != 5
-              || machine.getEnergyContainer().getEnergy() != energy
+              || !machine.getEnergyContainer().getEnergy().equals(energy)
               || machine.getControlType() != RedstoneControl.HIGH || !machine.isSorting()
               || machine.getDirection() != Direction.EAST) {
             helper.fail("Input, output, energy, settings or direction were lost upgrading to " + processes + " lanes");
@@ -303,8 +304,8 @@ public final class NativeFactoryGameTests {
           java.util.Map<String, RegisteredFactory> factories,
           String tier, int processes) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, factories.get(tier).block().get());
-        ItemRecipeFactoryBlockEntity machine = helper.getBlockEntity(pos);
+        helper.setBlock(pos, factories.get(tier).block().getBlock());
+        var machine = (ItemRecipeFactoryBlockEntity) helper.getBlockEntity(pos);
         List<IInventorySlot> slots = machine.getInventorySlots(null);
         var inputs = slots.stream().filter(FactoryInputInventorySlot.class::isInstance).toList();
         var outputs = slots.stream().filter(OutputInventorySlot.class::isInstance).toList();
@@ -316,7 +317,7 @@ public final class NativeFactoryGameTests {
             helper.fail("Custom recipe was not loaded or not found by the factory");
             return;
         }
-        long maxEnergy = machine.getEnergyContainer().getMaxEnergy();
+        var maxEnergy = machine.getEnergyContainer().getMaxEnergy();
         inputs.forEach(input -> input.setStack(new ItemStack(Items.COBBLESTONE)));
         helper.runAfterDelay(25, () -> {
             for (int i = 0; i < processes; i++) {
@@ -332,7 +333,7 @@ public final class NativeFactoryGameTests {
                         helper.fail("Lane " + i + " did not turn cobblestone into one plank");
                     }
                 }
-                if (machine.getEnergyContainer().getEnergy() >= maxEnergy) {
+                if (machine.getEnergyContainer().getEnergy().greaterOrEqual(maxEnergy)) {
                     helper.fail("Factory did not consume energy");
                 }
             });

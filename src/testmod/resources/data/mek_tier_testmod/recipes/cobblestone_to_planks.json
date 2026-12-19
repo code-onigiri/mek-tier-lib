@@ -1,0 +1,5 @@
+{
+  "type": "mek_tier_testmod:test_processing",
+  "input": { "ingredient": { "item": "minecraft:cobblestone" } },
+  "output": { "item": "minecraft:oak_planks", "count": 1 }
+}

@@ -7,11 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
-import mekanism.common.block.attribute.AttributeSideConfig;
 import mekanism.common.block.attribute.AttributeUpgradeable;
-import mekanism.common.attachments.containers.ContainerType;
-import mekanism.common.attachments.containers.item.ItemSlotsBuilder;
-import mekanism.common.capabilities.Capabilities;
 import mekanism.common.content.blocktype.Factory;
 import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.content.blocktype.Machine.FactoryMachine;
@@ -25,7 +21,7 @@ import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.registries.MekanismContainerTypes;
 import mekanism.common.tier.FactoryTier;
 import mekanism.common.tile.base.TileEntityMekanism;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+
 
 /**
  * Registers Mekanism-backed single-item-input/single-item-output factories.
@@ -56,7 +52,7 @@ public final class ItemFactoryRegistration {
     public static Map<String, RegisteredFactory> register(
           BlockDeferredRegister blocks, TileEntityTypeDeferredRegister blockEntities,
           ItemFactoryPlan plan, Supplier<? extends FactoryMachine<?>> baseMachine,
-          Supplier<? extends IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToItemStackRecipe,
+          Supplier<? extends IMekanismRecipeTypeProvider<ItemStackToItemStackRecipe,
                 SingleItem<ItemStackToItemStackRecipe>>> recipes) {
         Objects.requireNonNull(plan, "plan");
         return register(blocks, blockEntities, plan.pathPrefix(), plan.registrationTiers(), baseMachine, recipes);
@@ -74,13 +70,13 @@ public final class ItemFactoryRegistration {
      * <p>The tier list is the upgrade order. Each entry except the last points at the next
      * generated block, rather than Mekanism's factory of the base machine's type. The next
      * tier must have strictly more processes to avoid losing inventory on upgrade.
-     * Mekanism's item-attached inventory is registered for each tier; consumers must generate
-     * a loot table that copies Mekanism's block entity components into the dropped item.</p>
+     * Consumers must generate a loot table that copies Mekanism's block entity NBT
+     * into the dropped item.</p>
      */
     public static Map<String, RegisteredFactory> register(
           BlockDeferredRegister blocks, TileEntityTypeDeferredRegister blockEntities,
           String pathPrefix, List<Tier> tiers, Supplier<? extends FactoryMachine<?>> baseMachine,
-          Supplier<? extends IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToItemStackRecipe,
+          Supplier<? extends IMekanismRecipeTypeProvider<ItemStackToItemStackRecipe,
                 SingleItem<ItemStackToItemStackRecipe>>> recipes) {
         Objects.requireNonNull(blocks, "blocks");
         Objects.requireNonNull(blockEntities, "blockEntities");
@@ -134,21 +130,11 @@ public final class ItemFactoryRegistration {
                         return result.get(next.id()).block();
                     }));
                 }
-                type.add(AttributeSideConfig.ELECTRIC_MACHINE);
                 return new ItemRecipeFactoryBlock(type, recipes);
             }, ItemBlockFactory::new);
-            block.forItemHolder(holder -> holder.addAttachmentOnlyContainers(ContainerType.ITEM,
-                  () -> ItemSlotsBuilder.builder()
-                        .addBasicFactorySlots(tier.tier().get().processes,
-                              stack -> recipes.get().getInputCache().containsInput(null, stack))
-                        .addEnergy()
-                        .build()));
-            TileEntityTypeRegistryObject<ItemRecipeFactoryBlockEntity> entity = blockEntities
-                  .mekBuilder(block, (pos, state) -> new ItemRecipeFactoryBlockEntity(block, pos, state))
-                  .clientTicker(TileEntityMekanism::tickClient)
-                  .serverTicker(TileEntityMekanism::tickServer)
-                  .withSimple(Capabilities.CONFIG_CARD)
-                  .build();
+            TileEntityTypeRegistryObject<ItemRecipeFactoryBlockEntity> entity = blockEntities.register(
+                  block, (pos, state) -> new ItemRecipeFactoryBlockEntity(block, pos, state),
+                  TileEntityMekanism::tickServer, TileEntityMekanism::tickClient);
             result.put(tier.id(), new RegisteredFactory(block, entity));
         }
         return Collections.unmodifiableMap(result);

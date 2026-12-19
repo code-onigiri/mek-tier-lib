@@ -3,7 +3,7 @@ package dev.codeonigiri.mek_tier_lib.api;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleItem;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+
 
 /**
  * Implemented by a factory block whose item-to-item recipes are not the recipes associated
@@ -11,6 +11,6 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
  */
 public interface ItemFactoryRecipeSource {
 
-    IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToItemStackRecipe,
+    IMekanismRecipeTypeProvider<ItemStackToItemStackRecipe,
           SingleItem<ItemStackToItemStackRecipe>> mekTierLib$itemFactoryRecipes();
 }

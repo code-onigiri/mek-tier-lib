@@ -1,5 +1,5 @@
 {
-  description = "Development environment for mek-tier-lib (NeoForge 1.21.1)";
+  description = "Development environment for mek-tier-lib (Forge 1.20.1)";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -31,7 +31,7 @@
         {
           default = pkgs.mkShell {
             packages = with pkgs; [
-              jdk21
+              jdk17
               gradle
               git
               xdotool
@@ -39,9 +39,12 @@
               xvfb-run
             ] ++ graphicsLibs;
 
-            JAVA_HOME = "${pkgs.jdk21}";
+            JAVA_HOME = "${pkgs.jdk17}";
 
             shellHook = ''
+              export PATH="$JAVA_HOME/bin:$PATH"
+              export TMPDIR="''${GRADLE_USER_HOME:-$HOME/.gradle}/tmp"
+              mkdir -p "$TMPDIR"
               # LWJGL/GLFW need libGLX plus Mesa's vendor libraries. On NixOS the
               # active GPU driver is exposed separately under /run/opengl-driver.
               export LD_LIBRARY_PATH="/run/opengl-driver/lib:${pkgs.lib.makeLibraryPath graphicsLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"

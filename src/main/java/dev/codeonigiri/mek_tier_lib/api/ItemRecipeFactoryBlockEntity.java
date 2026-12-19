@@ -5,8 +5,8 @@ import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleItem;
 import mekanism.common.tile.factory.TileEntityItemStackToItemStackFactory;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.world.item.crafting.SingleRecipeInput;
+import mekanism.api.providers.IBlockProvider;
+
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -18,15 +18,15 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class ItemRecipeFactoryBlockEntity extends TileEntityItemStackToItemStackFactory {
 
-    public ItemRecipeFactoryBlockEntity(Holder<Block> block, BlockPos pos, BlockState state) {
+    public ItemRecipeFactoryBlockEntity(IBlockProvider block, BlockPos pos, BlockState state) {
         super(block, pos, state);
-        if (!(block.value() instanceof ItemFactoryRecipeSource)) {
+        if (!(block.getBlock() instanceof ItemFactoryRecipeSource)) {
             throw new IllegalArgumentException("Item factory block must implement ItemFactoryRecipeSource");
         }
     }
 
     @Override
-    public IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToItemStackRecipe,
+    public IMekanismRecipeTypeProvider<ItemStackToItemStackRecipe,
           SingleItem<ItemStackToItemStackRecipe>> getRecipeType() {
         Block block = getBlockState().getBlock();
         if (!(block instanceof ItemFactoryRecipeSource source)) {

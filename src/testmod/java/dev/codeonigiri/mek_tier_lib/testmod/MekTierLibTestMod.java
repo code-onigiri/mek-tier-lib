@@ -32,20 +32,24 @@ import mekanism.common.tier.FactoryTier;
 import mekanism.common.block.attribute.AttributeUpgradeSupport;
 import mekanism.api.Upgrade;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.ModList;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.minecraft.core.registries.Registries;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.RegistryObject;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.core.BlockPos;
 import org.slf4j.Logger;
@@ -60,18 +64,18 @@ public final class MekTierLibTestMod {
     public static final String TEST_TIER_ID = "overclocked_test";
     public static final String SEVEN_PROCESS_TIER_ID = "seven_test";
     private static final List<FactoryTierDefinition> TEST_TIERS = TestFactoryDefinitions.EXTRA_TIERS;
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
-    public static final net.neoforged.neoforge.registries.DeferredItem<mekanism.common.item.ItemTierInstaller>
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
+    public static final RegistryObject<mekanism.common.item.ItemTierInstaller>
           INSTALL_SEVEN = ITEMS.register("test_install_seven", () -> new mekanism.common.item.ItemTierInstaller(
                 FactoryTier.BASIC.getBaseTier(), FactoryTierRegistry.get(SEVEN_PROCESS_TIER_ID).getBaseTier(),
                 new net.minecraft.world.item.Item.Properties()));
-    public static final net.neoforged.neoforge.registries.DeferredItem<mekanism.common.item.ItemTierInstaller>
+    public static final RegistryObject<mekanism.common.item.ItemTierInstaller>
           INSTALL_ELEVEN = ITEMS.register("test_install_eleven", () -> new mekanism.common.item.ItemTierInstaller(
                 FactoryTierRegistry.get(SEVEN_PROCESS_TIER_ID).getBaseTier(),
                 FactoryTierRegistry.get(TEST_TIER_ID).getBaseTier(), new net.minecraft.world.item.Item.Properties()));
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-          DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
+          DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MOD_ID);
     private static final mekanism.common.registration.impl.BlockDeferredRegister NATIVE_BLOCKS =
           new mekanism.common.registration.impl.BlockDeferredRegister(MOD_ID);
     private static final mekanism.common.registration.impl.TileEntityTypeDeferredRegister NATIVE_ENTITIES =
@@ -79,15 +83,14 @@ public final class MekTierLibTestMod {
     private static final mekanism.common.registration.impl.RecipeTypeDeferredRegister NATIVE_RECIPE_TYPES =
           new mekanism.common.registration.impl.RecipeTypeDeferredRegister(MOD_ID);
     public static final mekanism.common.registration.impl.RecipeTypeRegistryObject<
-          net.minecraft.world.item.crafting.SingleRecipeInput, mekanism.api.recipes.ItemStackToItemStackRecipe,
+          mekanism.api.recipes.ItemStackToItemStackRecipe,
           mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleItem<mekanism.api.recipes.ItemStackToItemStackRecipe>> NATIVE_RECIPE_TYPE =
           ItemFactoryRecipeTypes.register(NATIVE_RECIPE_TYPES, "test_processing");
     private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> NATIVE_SERIALIZERS =
-          DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD_ID);
-    public static final net.neoforged.neoforge.registries.DeferredHolder<
-          net.minecraft.world.item.crafting.RecipeSerializer<?>,
-          mekanism.common.recipe.serializer.MekanismRecipeSerializer<TestMachineRecipe>> NATIVE_RECIPE_SERIALIZER = NATIVE_SERIALIZERS.register("test_processing",
-          () -> mekanism.common.recipe.serializer.MekanismRecipeSerializer.itemToItem(TestMachineRecipe::new));
+          DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MOD_ID);
+    public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<?>>
+          NATIVE_RECIPE_SERIALIZER = NATIVE_SERIALIZERS.register("test_processing",
+          () -> new mekanism.common.recipe.serializer.ItemStackToItemStackRecipeSerializer<>(TestMachineRecipe::new));
     private static java.util.Map<String, ItemFactoryRegistration.RegisteredFactory> nativeFactories;
     private static java.util.Map<String, ItemFactoryRegistration.RegisteredFactory> autoFactories;
 
@@ -101,8 +104,8 @@ public final class MekTierLibTestMod {
           MACHINES = FactoryRegistrations.registerTierMachines(BLOCKS, ITEMS, BLOCK_ENTITIES,
                 "test_machine_", TEST_TIERS, TestTierMachine::new, TestTierMachine.Entity::new);
     private static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
-          DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
-    private static final net.neoforged.neoforge.registries.DeferredHolder<CreativeModeTab, CreativeModeTab>
+          DeferredRegister.create(net.minecraft.core.registries.Registries.CREATIVE_MODE_TAB, MOD_ID);
+    private static final RegistryObject<CreativeModeTab>
           TEST_TAB = CREATIVE_TABS.register("factory_tests", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.mek_tier_testmod.factory_tests"))
                 .icon(() -> Items.OAK_PLANKS.getDefaultInstance())
@@ -122,13 +125,13 @@ public final class MekTierLibTestMod {
                     output.accept(INSTALL_SEVEN.get());
                 }).build());
 
-    public MekTierLibTestMod(IEventBus bus) {
+    public MekTierLibTestMod() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         validatePlanDoesNotFreezeRegistration();
         boolean testSurrogates = Boolean.getBoolean("mek_tier_testmod.addonSurrogates");
         if (testSurrogates) {
-            if (!ModList.get().isLoaded(AddonFactoryTierCompat.MEKANISM_EXTRAS)
-                  || !ModList.get().isLoaded(AddonFactoryTierCompat.MEKANISM_EMPOWERED)) {
-                throw new IllegalStateException("Add-on test requires both Mekanism Extras and Empowered");
+            if (!ModList.get().isLoaded(AddonFactoryTierCompat.MEKANISM_EXTRAS)) {
+                throw new IllegalStateException("Forge surrogate tests require Mekanism Extras");
             }
             var bridged = FactoryTierRegistry.registerSeparateAddonSurrogates();
             if (!bridged.equals(TestFactoryDefinitions.EXTRAS_SURROGATES)) {
@@ -165,7 +168,7 @@ public final class MekTierLibTestMod {
         NATIVE_ENTITIES.register(bus);
         NATIVE_RECIPE_TYPES.register(bus);
         NATIVE_SERIALIZERS.register(bus);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
               MekTierLibTestMod::validateNativeEntitiesOnServerStart);
         LOGGER.info("Registered test factory tiers '{}' and '{}'", SEVEN_PROCESS_TIER_ID, TEST_TIER_ID);
     }
@@ -173,9 +176,9 @@ public final class MekTierLibTestMod {
     @SuppressWarnings("deprecation")
     private static void validatePlanDoesNotFreezeRegistration() {
         // Model two consumers: the first captures a plan, the second still registers its tier.
-        FactoryTierRegistry.register(TEST_TIERS.getFirst());
-        var firstPlan = ItemFactoryPlan.allRegistered("snapshot_test_", "Snapshot Test");
-        FactoryTierRegistry.register(TEST_TIERS.getLast());
+            FactoryTierRegistry.register(TEST_TIERS.get(0));
+            var firstPlan = ItemFactoryPlan.allRegistered("snapshot_test_", "Snapshot Test");
+            FactoryTierRegistry.register(TEST_TIERS.get(TEST_TIERS.size() - 1));
         var firstIds = firstPlan.tiers().stream().map(FactoryTierDefinition::id).toList();
         if (!firstIds.contains(SEVEN_PROCESS_TIER_ID) || firstIds.contains(TEST_TIER_ID)) {
             throw new IllegalStateException("The first consumer's plan did not retain its own tier snapshot");
@@ -211,23 +214,23 @@ public final class MekTierLibTestMod {
                 throw new IllegalStateException("Seven-process factory tier lost its configured process count");
             }
             var factory = MekanismBlocks.getFactory(tier, FactoryType.SMELTING);
-            if (factory == null || factory.value() == Blocks.AIR) {
+            if (factory == null || factory.getBlock() == Blocks.AIR) {
                 throw new IllegalStateException("Mekanism did not register the test factory block");
             }
             var blockEntityType = MekanismTileEntityTypes.getFactoryTile(tier, FactoryType.SMELTING);
-            if (blockEntityType == null || !blockEntityType.value().isValid(factory.value().defaultBlockState())) {
+            if (blockEntityType == null || !blockEntityType.get().isValid(factory.getBlock().defaultBlockState())) {
                 throw new IllegalStateException("Mekanism did not register a compatible factory Block Entity");
             }
             LOGGER.info("Validated Mekanism factory tier '{}': block={}, block entity={}, registry={}",
-                  TEST_TIER_ID, factory.value(), blockEntityType.value(),
-                  BuiltInRegistries.BLOCK.getKey(factory.value()));
+                  TEST_TIER_ID, factory.getBlock(), blockEntityType.get(),
+                  BuiltInRegistries.BLOCK.getKey(factory.getBlock()));
         });
     }
 
     private static void validateNativeFactories() {
         for (var entry : nativeFactories.entrySet()) {
             var factory = entry.getValue();
-            var block = factory.block().get();
+            var block = factory.block().getBlock();
             var type = factory.blockEntity().get();
             if (block.mekTierLib$itemFactoryRecipes() != NATIVE_RECIPE_TYPE
                   || !type.isValid(block.defaultBlockState())) {
@@ -237,7 +240,7 @@ public final class MekTierLibTestMod {
         for (var tier : (Boolean.getBoolean("mek_tier_testmod.addonSurrogates")
               ? TestFactoryDefinitions.EXTRAS_PLAN : TestFactoryDefinitions.PLAN).tiers()) {
             var factory = autoFactories.get(tier.id());
-            if (factory == null || !factory.blockEntity().get().isValid(factory.block().get().defaultBlockState())) {
+            if (factory == null || !factory.blockEntity().get().isValid(factory.block().getBlock().defaultBlockState())) {
                 throw new IllegalStateException("Automatic factory missing for tier " + tier.id());
             }
         }
@@ -264,13 +267,12 @@ public final class MekTierLibTestMod {
     }
 
     private static void validateNativeEntitiesOnServerStart(
-          net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+          net.minecraftforge.event.server.ServerStartedEvent event) {
         for (var entry : nativeFactories.entrySet()) {
             var factory = entry.getValue();
-            var block = factory.block().get();
-            var entity = factory.blockEntity().get().create(BlockPos.ZERO, block.defaultBlockState());
-            if (!(entity instanceof ItemRecipeFactoryBlockEntity machine)
-                  || machine.getRecipeType() != NATIVE_RECIPE_TYPE) {
+            var block = factory.block().getBlock();
+            var machine = factory.blockEntity().get().create(BlockPos.ZERO, block.defaultBlockState());
+            if (machine == null || machine.getRecipeType() != NATIVE_RECIPE_TYPE) {
                 throw new IllegalStateException("Native factory entity failed: " + entry.getKey());
             }
             int expected = switch (entry.getKey()) {
@@ -295,7 +297,7 @@ public final class MekTierLibTestMod {
             var block = machine.block().get();
             var item = machine.item().get();
             var type = machine.blockEntityType().get();
-            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MOD_ID, "test_machine_" + tier.id());
+            var id = new net.minecraft.resources.ResourceLocation(MOD_ID, "test_machine_" + tier.id());
             var entity = block.newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
             if (!id.equals(BuiltInRegistries.BLOCK.getKey(block))
                   || !id.equals(BuiltInRegistries.ITEM.getKey(item))
@@ -365,7 +367,7 @@ public final class MekTierLibTestMod {
             }
             try {
                 Class<?> attribute = Class.forName(
-                      "com.jerry.mekextras.common.block.attribute.ExtraAttributeTier");
+                      "com.jerry.mekanism_extras.common.block.attribute.ExtraAttributeTier");
                 Method get = BlockType.class.getMethod("get", Class.class);
                 if (get.invoke(type, attribute) == null) {
                     throw new IllegalStateException("Mekanism Extras tier attribute is missing");
@@ -374,7 +376,7 @@ public final class MekTierLibTestMod {
                 throw new IllegalStateException("Could not inspect Mekanism Extras tier attribute", exception);
             }
             BlockType upgradeType = BlockType.BlockTypeBuilder.createBlock(MekanismLang.EMPTY)
-                  .with(AttributeUpgradeSupport.create(Upgrade.SPEED)).build();
+                  .with(new AttributeUpgradeSupport(java.util.Set.of(Upgrade.SPEED))).build();
             if (!AddonFactoryTierCompat.applyOptionalUpgrades(upgradeType)
                   || upgradeType.get(AttributeUpgradeSupport.class).supportedUpgrades().size() <= 1) {
                 throw new IllegalStateException("Mekanism Extras upgrades were not added to a consumer block type");
@@ -428,9 +430,9 @@ public final class MekTierLibTestMod {
             Files.writeString(languageFile, "{\"existing.key\":\"Preserved\"}");
             FactoryTierDataGenerator.generateUpgradeRecipes(tiers, resources, "testmod",
                   "machines/smelting_factory_", "smelting_factory_", "#c:ingots/test_", "FTF", "T T", "FTF");
-            Path recipePath = resources.resolve("data/testmod/recipe/machines/smelting_factory_test_advanced.json");
+            Path recipePath = resources.resolve("data/testmod/recipes/machines/smelting_factory_test_advanced.json");
             JsonObject recipe = JsonParser.parseString(Files.readString(recipePath)).getAsJsonObject();
-            if (!recipe.getAsJsonObject("result").get("id").getAsString()
+            if (!recipe.getAsJsonObject("result").get("item").getAsString()
                   .equals("testmod:smelting_factory_test_advanced")) {
                 throw new IllegalStateException("Factory upgrade recipe output was not generated correctly");
             }
@@ -456,7 +458,7 @@ public final class MekTierLibTestMod {
                 throw new IllegalStateException("Native factory visual resources were not generated correctly");
             }
             JsonObject loot = JsonParser.parseString(Files.readString(resources.resolve(
-                  "data/testmod/loot_table/blocks/smelting_factory_test_advanced.json"))).getAsJsonObject();
+                  "data/testmod/loot_tables/blocks/smelting_factory_test_advanced.json"))).getAsJsonObject();
             JsonObject lootEntry = loot.getAsJsonArray("pools").get(0).getAsJsonObject()
                   .getAsJsonArray("entries").get(0).getAsJsonObject();
             if (!lootEntry.get("name").getAsString().equals("testmod:smelting_factory_test_advanced")) {
@@ -467,7 +469,7 @@ public final class MekTierLibTestMod {
                       List.of("valid", "../invalid"), resources, "testmod", "factory_");
                 throw new IllegalStateException("Unsafe factory loot table path was accepted");
             } catch (IllegalArgumentException expected) {
-                if (Files.exists(resources.resolve("data/testmod/loot_table/blocks/factory_valid.json"))) {
+                if (Files.exists(resources.resolve("data/testmod/loot_tables/blocks/factory_valid.json"))) {
                     throw new IllegalStateException("Invalid tier list produced a partial loot table");
                 }
             }

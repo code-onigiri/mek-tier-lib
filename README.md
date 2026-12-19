@@ -3,7 +3,7 @@
 <img src="src/main/resources/logo.png" alt="MEK Tier Library icon" width="128">
 
 MEK Tier Library helps Mekanism add-ons register their own factories on Minecraft
-1.21.1 / NeoForge. It can reuse Mekanism's machinery for item-to-item recipes or
+1.20.1 / Forge. It can reuse Mekanism's machinery for item-to-item recipes or
 just help register blocks and Block Entities for custom machines. Extending
 Mekanism's own tiers is a separate, opt-in feature.
 
@@ -60,7 +60,7 @@ that scale. `FactoryRegistrations` provides helpers for custom blocks, items and
 Block Entities without requiring global tier registration:
 
 ```java
-DeferredBlock<MyFactoryBlock> block = FactoryRegistrations.registerBlock(
+RegistryObject<MyFactoryBlock> block = FactoryRegistrations.registerBlock(
       blocks, "smelting_factory_" + tier.id(), tier, MyFactoryBlock::new
 );
 ```
@@ -83,7 +83,7 @@ static final FactoryTierDefinition OVERCLOCKED =
 FactoryTierRegistry.register(OVERCLOCKED);
 ```
 
-Declare your mod as loading before Mekanism in `neoforge.mods.toml`. Register
+Declare your mod as loading before Mekanism in `META-INF/mods.toml`. Register
 all global definitions before the tier enums initialize. Use
 `FactoryTierRegistry.get(id)` in a deferred supplier: looking up a tier early
 can initialize the enums and close registration.
@@ -121,9 +121,8 @@ the Extras surrogate resources for the test mod, use
 `gradle generateTestFactoryLoot -PwithFactoryAddonTiers`; rerunning without that property clears
 the old profile output and omits them again.
 
-`gradle runTestAddonGameTestServer -PwithFactoryAddonTiers` runs the add-on profile with Mekanism Extras, Mekanism
-Generators and Mekanism: Empowered. Evolved Mekanism and Evolved Mekanism Extras remain
-unverified: the existing all-addons profile has a separate initialization failure.
+`gradle runGameTestServer -PwithFactoryAddonTiers` runs the add-on profile with Mekanism Extras
+and Mekanism Generators.
 
 ## Optional add-on integration
 
@@ -160,7 +159,7 @@ object to its generated resources in the normal way.
 
 `FactoryTierDataGenerator.generateTextures(...)` creates one masked texture per supplied
 tier definition. `generateUpgradeRecipes(...)` writes upgrade recipes for the ordered tier
-chain (skipping the first tier) beneath `data/<namespace>/recipe/`. For optional add-ons,
+chain (skipping the first tier) beneath `data/<namespace>/recipes/`. For optional add-ons,
 `generateInstalledAddonTextures(...)` discovers installed add-on tiers and writes tinted
 textures into separate folders named by add-on mod ID. Call these helpers from the consumer's
 Datagen provider using its own source textures and output directory. The helper can also emit
@@ -183,14 +182,10 @@ Mekanism's existing container and GUI rather than generating a new screen.
 
 ## Compatibility and development checks
 
-The Mekanism adapter is version-specific and requires Mekanism 10.7.19,
-Minecraft 1.21.1, and NeoForge 21.1.234 or newer in the 21.1 line. The optional add-on
-reflection adapters target their 1.21.1 APIs. The
-development-only test mod is available through `gradle runClient`, `gradle runTestClient`,
-and `gradle runTestServer`; its common-setup
-check verifies that the added tiers, Mekanism factory block, and compatible Block Entity
-type are registered. Both client tasks load Mekanism, the library, and the test mod, and
-generate test resources for all nine Mekanism factory types and two tiers before launching:
+Use Java 17, Minecraft 1.20.1, Forge 47.4.0 and Mekanism 10.4.16. Install the library
+on both client and server. `nix develop --command gradle build` produces the Forge jar
+in `build/libs`. `gradle runClient`, `gradle runServer` and `gradle runGameTestServer`
+load the development-only test mod and generate resources for all nine factory types:
 
 - `seven_test` has seven process slots and fits the standard GUI width.
 - The factory GUI calculates how many complete process columns fit before the right edge,
@@ -202,16 +197,8 @@ In the test world, use `/give @s mekanism:overclocked_test_smelting_factory` and
 factory, hover over the process area and use the mouse wheel, or click/drag the scrollbar.
 
 `gradle runClient -PquickPlayWorld=test` opens an existing `test` world from `run/client/saves`.
-`runClient` automatically fetches Mekanism, Mekanism Extras, Mekanism: Empowered, and their
-required libraries from CurseForge via CurseMaven. File IDs are pinned in `gradle.properties`
-and `build.gradle`; no manual JAR installation or API key is needed. Do not keep duplicate
-copies of the managed mods in `run/client/mods`.
-
-- `gradle runClient -PwithoutCurseForgeAddons` runs without the automatically managed add-ons.
-- `gradle runClient -PwithEvolvedAddons` also fetches Evolved Mekanism and Evolved Mekanism
-  Extras for compatibility testing. This combination currently fails during tier initialization.
-- `runTestClient` keeps separate saves and settings under `run/test-client` and does not
-  automatically load the add-on set.
+`gradle runClient -PwithEvolvedAddons` adds Mekanism Extras, Evolved Mekanism,
+Evolved Mekanism Extras and their dependencies to the development client.
 
 The test mod also registers two consumer-owned machines using `registerTierMachines`:
 `mek_tier_testmod:test_machine_seven_test` and

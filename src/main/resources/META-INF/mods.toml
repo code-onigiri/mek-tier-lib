@@ -11,26 +11,23 @@ logoFile="logo.png"
 authors="${mod_authors}"
 description='''${mod_description}'''
 
-[[mixins]]
-config="${mod_id}.mixins.json"
-
 [[dependencies.${mod_id}]]
 modId="mekanism"
-type="required"
-versionRange="[10.7.19]"
+mandatory=true
+versionRange="[10.4.16,10.5)"
 ordering="BEFORE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
-modId="neoforge"
-type="required"
-versionRange="[${neoforge_version},21.2)"
+modId="forge"
+mandatory=true
+versionRange="[47.4,48)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="minecraft"
-type="required"
+mandatory=true
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"

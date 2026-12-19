@@ -30,8 +30,8 @@ MEK Tier Library is a developer library for Minecraft mods that build on Mekanis
 
 ### Requirements
 
-- Minecraft **1.21.1** with **NeoForge 21.1.234 or later in the 21.1 series**
-- **Mekanism 10.7.19** on both client and server
+- Minecraft **1.20.1** with **Forge 47.4.0**
+- **Mekanism 10.4.16** on both client and server
 
 Other Mekanism add-ons are not required. Compatibility with every combination of optional add-ons is not guaranteed.
 
@@ -39,11 +39,11 @@ Other Mekanism add-ons are not required. Compatibility with every combination of
 
 | Field | Value |
 | --- | --- |
-| File | `build/libs/mek_tier_lib-0.1.0.jar` |
+| File | `build/libs/mek_tier_lib-forge-1.20.1-0.1.0.jar` |
 | Release type | Alpha (recommended for the first API release) |
-| Minecraft version | 1.21.1 |
-| Mod loader | NeoForge |
-| Java version | 21 |
+| Minecraft version | 1.20.1 |
+| Mod loader | Forge |
+| Java version | 17 |
 | Environment | Client and server |
 | Required dependency | [Mekanism](https://www.curseforge.com/minecraft/mc-mods/mekanism) |
 

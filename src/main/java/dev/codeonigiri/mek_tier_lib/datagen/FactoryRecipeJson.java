@@ -34,7 +34,7 @@ public final class FactoryRecipeJson {
         recipe.add("key", key);
 
         JsonObject output = new JsonObject();
-        output.addProperty("id", result);
+        output.addProperty("item", result);
         output.addProperty("count", 1);
         recipe.add("result", output);
         return recipe;

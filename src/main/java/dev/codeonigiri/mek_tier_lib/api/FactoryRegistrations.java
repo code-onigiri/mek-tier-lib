@@ -12,10 +12,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.BlockItem;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Small helpers for registering a block and its Block Entity from a tier definition.
@@ -26,8 +25,8 @@ public final class FactoryRegistrations {
     private FactoryRegistrations() {
     }
 
-    public static <T extends Block> DeferredBlock<T> registerBlock(
-          DeferredRegister.Blocks blocks,
+    public static <T extends Block> RegistryObject<T> registerBlock(
+          DeferredRegister<Block> blocks,
           String registryPath,
           FactoryTierDefinition tier,
           Function<FactoryTierDefinition, T> factory) {
@@ -35,12 +34,12 @@ public final class FactoryRegistrations {
         return blocks.register(registryPath, () -> factory.apply(tier));
     }
 
-    public static <T extends Block> DeferredItem<BlockItem> registerBlockItem(
-          DeferredRegister.Items items, String registryPath, Supplier<T> block) {
+    public static <T extends Block> RegistryObject<BlockItem> registerBlockItem(
+          DeferredRegister<Item> items, String registryPath, Supplier<T> block) {
         return items.register(registryPath, () -> new BlockItem(block.get(), new BlockItem.Properties()));
     }
 
-    public static <T extends BlockEntity> DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> registerBlockEntity(
+    public static <T extends BlockEntity> RegistryObject<BlockEntityType<T>> registerBlockEntity(
           DeferredRegister<BlockEntityType<?>> blockEntities,
           String id,
           BlockEntityType.BlockEntitySupplier<T> factory,
@@ -64,7 +63,7 @@ public final class FactoryRegistrations {
      * Call during mod construction, before the deferred registers are attached to the event bus.
      */
     public static <B extends Block, E extends BlockEntity> Map<String, TierMachine<B, E>> registerTierMachines(
-          DeferredRegister.Blocks blocks, DeferredRegister.Items items,
+          DeferredRegister<Block> blocks, DeferredRegister<Item> items,
           DeferredRegister<BlockEntityType<?>> blockEntities, String pathPrefix,
           List<FactoryTierDefinition> tiers, Function<FactoryTierDefinition, B> blockFactory,
           TierBlockEntityFactory<E> entityFactory) {
@@ -87,22 +86,20 @@ public final class FactoryRegistrations {
         Map<String, TierMachine<B, E>> result = new LinkedHashMap<>();
         for (FactoryTierDefinition tier : tiers) {
             String path = pathPrefix + tier.id();
-            DeferredBlock<B> block = registerBlock(blocks, path, tier, blockFactory);
-            DeferredItem<BlockItem> item = registerBlockItem(items, path, block);
-            DeferredHolder<BlockEntityType<?>, BlockEntityType<E>> entityType =
-                  blockEntities.register(path, () -> {
-                      // The supplier is evaluated only when a block entity is created, after registration.
-                      return BlockEntityType.Builder.of(
-                            (pos, state) -> entityFactory.create(tier, pos, state), block.get()).build(null);
-                  });
+            RegistryObject<B> block = registerBlock(blocks, path, tier, blockFactory);
+            RegistryObject<BlockItem> item = registerBlockItem(items, path, block);
+            RegistryObject<BlockEntityType<E>> entityType = registerBlockEntity(blockEntities, path,
+                  (pos, state) -> entityFactory.create(tier, pos, state), block);
             result.put(tier.id(), new TierMachine<>(tier, block, item, entityType));
         }
         return java.util.Collections.unmodifiableMap(result);
     }
 
     public record TierMachine<B extends Block, E extends BlockEntity>(
-          FactoryTierDefinition tier, DeferredBlock<B> block, DeferredItem<BlockItem> item,
-          DeferredHolder<BlockEntityType<?>, BlockEntityType<E>> blockEntityType) {
+          FactoryTierDefinition tier, RegistryObject<B> block, RegistryObject<BlockItem> item,
+          RegistryObject<BlockEntityType<E>> blockEntityType) implements mekanism.api.providers.IBlockProvider {
+        @Override public B getBlock() { return block.get(); }
+        @Override public BlockItem asItem() { return item.get(); }
     }
 
     @FunctionalInterface
