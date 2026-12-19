@@ -1,6 +1,6 @@
 # MEK Tier Library
 
-<img src="src/main/resources/logo.png" alt="MEK Tier Library icon" width="128">
+<img src="docs/MEK-Tier-Library.png" alt="MEK Tier Library development test factories" width="128">
 
 MEK Tier Library helps Mekanism add-ons register their own factories on Minecraft
 1.20.1 / Forge. It can reuse Mekanism's machinery for item-to-item recipes or
