@@ -22,11 +22,11 @@
 
 ### Summary（英語）
 
-A library for Mekanism add-ons to register tiered factories, scroll through parallel processing lanes and generate matching models, textures and recipes.
+Required by Mekanism-HNN and other compatible Mekanism add-ons for multi-lane factories and horizontal scrolling.
 
 ## 2. Files
 
-同じプロジェクトに以下の2つのJarを別ファイルとして登録します。どちらもGitHubでプレリリースのため、初回はBetaを推奨します。開発用テストModやソースコードはアップロードしません。
+同じプロジェクトに以下の2つのJarを別ファイルとして登録します。
 
 | 項目 | Forge | NeoForge |
 |---|---|---|
@@ -41,19 +41,11 @@ A library for Mekanism add-ons to register tiered factories, scroll through para
 ### Relations
 
 - **Required Dependency** は両ファイルとも [Mekanism](https://www.curseforge.com/minecraft/mc-mods/mekanism) のみです。
-- Mekanism-HNNがこのライブラリを必要とします。逆ではありません。Hostile Neural Networks、Placebo、各種ティア拡張Modもライブラリ側の必須依存に指定しません。
-- ライブラリ公開後、Mekanism-HNN側の両ファイルに **MEK Tier Library** をRequired Dependencyとして追加します。新しいプロファイルでローダー別に依存関係を確認してください。
 
 ## 3. Gallery
 
-以下はMinecraft 1.21.1の開発用テストModで撮影した例です。ライブラリ単体の追加機械と誤解されないよう、画像に英語キャプションを添えてください。
-
 | 画像 | Caption |
 |---|---|
-| [工場の外観](MEK-Tier-Library.png) | Seven- and eleven-process factories registered by the development test mod. These examples are not included in the library download. |
-| [並列処理](factory-running.png) | A test add-on running an eleven-process smelting factory. Seven lanes fit in this window. |
-| [横スクロール](factory-scrolled.png) | The same test factory scrolled to its last lanes. The scrollbar moves without changing the machine's inventory. |
-
-アイコンはテスト工場をゲーム内で撮影し、正方形に切り抜いて縮小したものです。生成イラストではありません。紹介文の作成と撮影操作にはAI支援を使用しています。ゲーム内の機械素材については[第三者の権利表記](THIRD_PARTY_NOTICES.md)を参照してください。
-
-[投稿ガイド](https://support.curseforge.com/en/support/solutions/articles/9000199552) · [審査ポリシー](https://support.curseforge.com/support/solutions/articles/9000197279-project-moderation-policies) · [作者向け規約](https://legal.overwolf.com/docs/curseforge/mod-authors-terms/)
+| [工場の外観](MEK-Tier-Library.png) | Example factories with seven and eleven processing lanes. |
+| [並列処理](factory-running.png) | Seven of the eleven smelting lanes fit on screen at once. |
+| [横スクロール](factory-scrolled.png) | Scroll to the right to see the remaining lanes. |
