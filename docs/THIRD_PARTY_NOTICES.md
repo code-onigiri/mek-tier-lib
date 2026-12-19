@@ -2,8 +2,9 @@
 
 ## Mekanism
 
-The generated development test factory textures and `docs/factory-texture-preview.png`
-are based on [Mekanism](https://github.com/mekanism/Mekanism/tree/1.21.x).
+The generated development test factory textures, `docs/factory-texture-preview.png`
+and the factory screenshots (`MEK-Tier-Library.png`, `factory-running.png`,
+`factory-scrolled.png`) show assets based on [Mekanism](https://github.com/mekanism/Mekanism/tree/1.21.x).
 They are not included in the published library JAR.
 
 MIT License
