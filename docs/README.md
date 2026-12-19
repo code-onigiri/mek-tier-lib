@@ -7,9 +7,7 @@
 - [Forge 1.20.1 更新履歴](forge-1.20.1.md) / [NeoForge 1.21.1 更新履歴](neoforge-1.21.1.md)
 - [400×400 アイコン](MEK-Tier-Library.png) / [第三者の権利表記](THIRD_PARTY_NOTICES.md)
 
-## Development test mod / 開発用テストMod
-
-These example machines are not included in the library. ライブラリの機能を確認するための作例です。配布Jarにはテスト機械は含まれません。
+## Factory examples / 工場の使用例
 
 | [Parallel processing](factory-running.png) | [Scrolled to the last lane](factory-scrolled.png) |
 |---|---|
